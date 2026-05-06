@@ -3,4 +3,8 @@ remote="https://github.com/fisik-yum/autodeploy.git"
 branch="main"
 execution_order=["build"]
 [tasks.build]
-runner = "cargo build"
+runner = "cargo build --release"
+[tasks.retrieve]
+runner = "cp target/release/autodeploy ."
+[tasks.clean]
+runner = "cargo clean"
