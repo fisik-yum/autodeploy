@@ -1,6 +1,6 @@
 autodeploy is my "homebrew solution" to automatically deploy bits of software on a vps.
 
 the intent is not to be reproducible, rather to only automate the build and deploy
-process.
-I do want to add some sort of "task graph" internal representation, so deployments can be
-triggered sequentially based on different stages.
+process. The build files are not intended to be stored in version control, but rather 
+external - they may distributed with the project but on any subsequent run will clone 
+the remote.

@@ -1,3 +1,4 @@
+use core::fmt;
 use std::process::Command;
 
 #[derive(Debug, serde::Deserialize)]
@@ -5,6 +6,17 @@ pub struct Task {
     pub runner: String,
     #[serde(skip)]
     complete: bool,
+}
+
+#[derive(Debug)]
+pub struct Error {
+    message: String,
+}
+
+impl fmt::Display for Error {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{}", self.message)
+    }
 }
 
 impl Task {

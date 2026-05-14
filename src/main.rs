@@ -31,19 +31,20 @@ struct Args {
     task: Option<String>,
 }
 
-fn main() {
+fn main() -> Result<(), autodeploy::Error> {
     colog::init();
     let args = Args::parse();
     let mut application = autodeploy::build_from_toml(Path::new(&args.input)).unwrap();
     if args.use_cached == false {
         info!("syncing");
-        application.sync();
+        application.sync()?;
     } else {
         info!("using cached repository");
     }
     if args.single {
-        application.execute_one(&args.task.unwrap().as_str());
+        application.execute_one(&args.task.unwrap().as_str())?
     } else {
-        application.execute_all();
+        application.execute_all()?
     }
+    Ok(())
 }
