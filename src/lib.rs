@@ -3,7 +3,7 @@ pub mod task;
 use core::fmt;
 use std::{
     collections::HashMap,
-    fs,
+    fs::{self},
     io::{self, Read},
     path::Path,
 };
@@ -70,7 +70,10 @@ impl Application {
     pub fn sync(&mut self) -> Result<(), Error> {
         let mut dest = std::env::current_dir()?;
         dest.push(&self.name);
-        fs::remove_dir_all(&dest)?;
+        let exists = fs::exists(&dest)?;
+        if exists {
+            fs::remove_dir_all(&dest)?;
+        }
         git::get_repo(&self, dest.as_path())?;
         info!("cloned branch {} of {}", self.branch, self.name);
         Ok(())
