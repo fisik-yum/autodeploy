@@ -1,3 +1,4 @@
+use autodeploy::toposort;
 use clap::Parser;
 use log::info;
 use std::path::Path;
@@ -9,7 +10,7 @@ struct Args {
     input: String,
 
     #[arg(
-        short = 'c',
+        long = "use-cached",
         default_value_t = false,
         help = "use cached repo (fails if nonexistent)"
     )]
@@ -35,11 +36,13 @@ fn main() -> Result<(), autodeploy::Error> {
     colog::init();
     let args = Args::parse();
     let mut application = autodeploy::build_from_toml(Path::new(&args.input)).unwrap();
+    application.execution_order = toposort::collect_edges(&application);
     if args.use_cached == false {
-        info!("syncing");
+        info!("syncing {}", application.name);
         application.sync()?;
     } else {
         info!("using cached repository");
+        // TODO: add check for cached repository
     }
     if args.single {
         application.execute_one(&args.task.unwrap().as_str())?

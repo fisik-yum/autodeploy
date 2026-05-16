@@ -1,5 +1,6 @@
 mod git;
-pub mod task;
+mod task;
+pub mod toposort;
 use core::fmt;
 use std::{
     collections::HashMap,
@@ -48,15 +49,22 @@ impl From<git2::Error> for Error {
 
 #[derive(Debug, serde::Deserialize)]
 pub struct Application {
-    name: String,
+    pub name: String,
 
     remote: String,
     branch: String,
 
     #[serde(default)]
     tasks: HashMap<String, task::Task>,
-    #[serde(default)]
-    execution_order: Vec<String>,
+    #[serde(skip)]
+    pub execution_order: Vec<String>,
+
+    #[serde(default = "set_default_shell")]
+    shell_command: String,
+}
+
+fn set_default_shell() -> String {
+    return String::from("bash");
 }
 
 pub fn build_from_toml(path: &Path) -> Result<Application, Error> {
@@ -86,7 +94,7 @@ impl Application {
         for k in &(self.execution_order) {
             if let Some(t) = self.tasks.get_mut(k) {
                 info!("executing task {}", k);
-                t.execute();
+                t.execute(&self.shell_command.as_str());
             } else {
                 error!(
                     "failed to unwrap {}.tasks.{} . Does it exist?",
@@ -107,7 +115,7 @@ impl Application {
         std::env::set_current_dir(target_dir.as_path())?;
 
         if let Some(t) = self.tasks.get_mut(task_string) {
-            t.execute();
+            t.execute(&self.shell_command);
         } else {
             error!("failed to unwrap {}.tasks.{}", self.name, task_string);
             return Err(Error::ExecError(format!(
