@@ -1,5 +1,5 @@
 use core::fmt;
-use std::process::Command;
+use std::{io, process::Command};
 
 #[derive(Debug, serde::Deserialize)]
 pub struct Task {
@@ -10,7 +10,7 @@ pub struct Task {
 
 #[derive(Debug)]
 pub struct Error {
-    message: String,
+    pub message: String,
 }
 
 impl fmt::Display for Error {
@@ -18,19 +18,20 @@ impl fmt::Display for Error {
         write!(f, "{}", self.message)
     }
 }
-
+impl From<io::Error> for Error {
+    fn from(value: io::Error) -> Self {
+        Self {
+            message: value.kind().to_string(),
+        }
+    }
+}
 impl Task {
-    pub fn execute(&mut self) {
+    pub fn execute(&mut self) -> Result<bool, Error> {
         self.complete = false;
         let cmd = Command::new("bash")
             .arg("-c")
             .args([&self.runner])
-            .status()
-            .expect("failed to execute runner");
-        if cmd.success() {
-            self.complete = true;
-        } else {
-            self.complete = false;
-        }
+            .status()?;
+        Ok(cmd.success())
     }
 }

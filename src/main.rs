@@ -34,7 +34,7 @@ struct Args {
 fn main() -> Result<(), autodeploy::Error> {
     colog::init();
     let args = Args::parse();
-    let mut application = autodeploy::build_from_toml(Path::new(&args.input)).unwrap();
+    let mut application = autodeploy::Application::build_from_toml(Path::new(&args.input))?;
     if args.use_cached == false {
         info!("syncing");
         application.sync()?;

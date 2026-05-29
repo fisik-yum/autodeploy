@@ -1,7 +1,10 @@
-name="autodeploy"
-remote='https://github.com/fisik-yum/autodeploy.git'
-branch="main"
+name="autodeploy_test"
 execution_order=["build"]
+
+[repo_config]
+url='https://github.com/fisik-yum/autodeploy.git'
+branch="main"
+
 [tasks.build]
 runner = "cargo build --release"
 [tasks.install]

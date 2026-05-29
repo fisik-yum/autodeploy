@@ -4,3 +4,6 @@ the intent is not to be reproducible, rather to only automate the build and depl
 process. The build files are not intended to be stored in version control, but rather 
 external - they may distributed with the project but on any subsequent run will clone 
 the remote.
+
+TODO:
+is cloning always necessary?

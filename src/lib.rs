@@ -46,27 +46,31 @@ impl From<git2::Error> for Error {
     }
 }
 
+impl From<task::Error> for Error {
+    fn from(value: task::Error) -> Self {
+        return Self::ExecError(value.message);
+    }
+}
+
 #[derive(Debug, serde::Deserialize)]
 pub struct Application {
     name: String,
-
-    remote: String,
-    branch: String,
-
     #[serde(default)]
     tasks: HashMap<String, task::Task>,
     #[serde(default)]
     execution_order: Vec<String>,
-}
 
-pub fn build_from_toml(path: &Path) -> Result<Application, Error> {
-    let mut f = fs::File::open(path)?;
-    let mut s = String::new();
-    f.read_to_string(&mut s)?;
-    Ok(toml::from_str(s.as_str())?)
+    // external
+    repo_config: git::RepositoryConfig,
 }
 
 impl Application {
+    pub fn build_from_toml(path: &Path) -> Result<Application, Error> {
+        let mut f = fs::File::open(path)?;
+        let mut s = String::new();
+        f.read_to_string(&mut s)?;
+        Ok(toml::from_str(s.as_str())?)
+    }
     pub fn sync(&mut self) -> Result<(), Error> {
         let mut dest = std::env::current_dir()?;
         dest.push(&self.name);
@@ -74,8 +78,8 @@ impl Application {
         if exists {
             fs::remove_dir_all(&dest)?;
         }
-        git::get_repo(&self, dest.as_path())?;
-        info!("cloned branch {} of {}", self.branch, self.name);
+        git::get_repo(&self.repo_config, dest.as_path())?;
+        info!("cloned branch {} of {}", self.repo_config.branch, self.name);
         Ok(())
     }
     pub fn execute_all(&mut self) -> Result<(), Error> {
@@ -86,7 +90,7 @@ impl Application {
         for k in &(self.execution_order) {
             if let Some(t) = self.tasks.get_mut(k) {
                 info!("executing task {}", k);
-                t.execute();
+                t.execute()?;
             } else {
                 error!(
                     "failed to unwrap {}.tasks.{} . Does it exist?",
@@ -107,7 +111,7 @@ impl Application {
         std::env::set_current_dir(target_dir.as_path())?;
 
         if let Some(t) = self.tasks.get_mut(task_string) {
-            t.execute();
+            t.execute()?;
         } else {
             error!("failed to unwrap {}.tasks.{}", self.name, task_string);
             return Err(Error::ExecError(format!(
